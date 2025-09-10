@@ -5,6 +5,9 @@ import dotenv from 'dotenv';
 import cookieParser from 'cookie-parser';
 import 'express-async-errors';
 
+// Importação de configuração do banco de dados
+import { connectDatabase } from './config/database';
+
 // Importação de utilitários e middlewares
 import { errorHandler } from './middlewares/errorHandler';
 import { logger } from './utils/logger';
@@ -73,9 +76,23 @@ app.use('/api/auth', authRoutes);
 // Middleware de tratamento de erros (deve ser o último)
 app.use(errorHandler);
 
-// Iniciar servidor
-app.listen(PORT, () => {
-  console.log(`🚀 Servidor rodando na porta ${PORT}`);
-  console.log(`📍 Ambiente: ${process.env.NODE_ENV || 'development'}`);
-  console.log(`🔗 URL: http://localhost:${PORT}`);
-});
+// Função para iniciar o servidor
+async function startServer() {
+  try {
+    // Conectar ao MongoDB
+    await connectDatabase();
+    
+    // Iniciar servidor Express
+    app.listen(PORT, () => {
+      console.log(`🚀 Servidor rodando na porta ${PORT}`);
+      console.log(`📍 Ambiente: ${process.env.NODE_ENV || 'development'}`);
+      console.log(`🔗 URL: http://localhost:${PORT}`);
+    });
+  } catch (error) {
+    console.error('❌ Erro ao iniciar servidor:', error);
+    process.exit(1);
+  }
+}
+
+// Iniciar aplicação
+startServer();

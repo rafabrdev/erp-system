@@ -13,16 +13,16 @@ test.describe('HomePage Simple Test', () => {
     
     // Check if hero title is visible
     await expect(page.locator('h1')).toContainText('Sistema de Gestão');
-    await expect(page.locator('h1')).toContainText('Completo');
+    await expect(page.locator('h1')).toContainText('Empresarial');
     
     // Check if main CTA buttons are visible
     const ctaButton = page.getByRole('button').filter({ hasText: /Começar/ });
     await expect(ctaButton.first()).toBeVisible();
     
     // Check if the three main features are displayed
-    await expect(page.locator('text=Chatbot Inteligente')).toBeVisible();
-    await expect(page.locator('text=Multiatendimento')).toBeVisible();
-    await expect(page.locator('text=CRM Kanban')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Chatbot Inteligente' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Multiatendimento' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'CRM Kanban' })).toBeVisible();
     
     // Check footer exists
     await expect(page.locator('footer')).toBeVisible();
@@ -40,7 +40,7 @@ test.describe('HomePage Simple Test', () => {
     await expect(page.locator('h1')).toBeVisible();
     
     // Check features are still accessible
-    await expect(page.locator('text=Chatbot Inteligente')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Chatbot Inteligente' })).toBeVisible();
   });
 
   test('should navigate to login page', async ({ page }) => {

@@ -5,9 +5,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
-import { Button } from '../components/ui/button';
-import { Input } from '../components/ui/input';
-import { Checkbox } from '../components/ui/checkbox';
+import { Button } from '@erp/ui';
+import { Input } from '@erp/ui';
+import { Checkbox } from '@erp/ui';
 import {
   Card,
   CardContent,
@@ -15,8 +15,8 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from '../components/ui/card';
-import { Alert, AlertDescription } from '../components/ui/alert';
+} from '@erp/ui';
+import { Alert, AlertDescription } from '@erp/ui';
 import {
   Form,
   FormControl,
@@ -24,7 +24,7 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from '../components/ui/form';
+} from '@erp/ui';
 
 // Schema de validação com Zod
 const loginSchema = z.object({

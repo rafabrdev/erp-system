@@ -1,0 +1,79 @@
+version: '3.8'
+
+services:
+  # MongoDB para desenvolvimento
+  mongodb:
+    image: mongo:7.0
+    container_name: erp-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: rootpassword
+      MONGO_INITDB_DATABASE: erp_dev
+    volumes:
+      - mongodb_data:/data/db
+      - ./scripts/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
+    networks:
+      - erp-network
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # API Backend
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile.dev
+    container_name: erp-api
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      MONGODB_URI: mongodb://root:rootpassword@mongodb:27017/erp_dev?authSource=admin
+      JWT_SECRET: dev_jwt_secret_super_seguro_mudar_em_producao
+      JWT_EXPIRES_IN: 7d
+      FRONTEND_URL: http://localhost:3000
+    volumes:
+      - ./apps/api:/app
+      - /app/node_modules
+      - ./packages:/packages:ro
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      - erp-network
+    command: pnpm dev
+
+  # Frontend Web
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile.dev
+    container_name: erp-web
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: development
+      VITE_API_URL: http://localhost:3001
+    volumes:
+      - ./apps/web:/app
+      - /app/node_modules
+      - ./packages:/packages:ro
+    networks:
+      - erp-network
+    command: pnpm dev
+
+volumes:
+  mongodb_data:
+    driver: local
+
+networks:
+  erp-network:
+    driver: bridge

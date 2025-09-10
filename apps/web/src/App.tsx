@@ -1,7 +1,5 @@
-import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { Toaster } from 'sonner';
-import { useAuthStore } from './stores/authStore';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 
 // Páginas públicas
 import { HomePage } from './pages/HomePage';
@@ -22,7 +20,7 @@ import {
 
 // Páginas protegidas (placeholder por enquanto)
 function DashboardPage() {
-  const { user } = useAuthStore();
+  const { user } = useAuth();
   return (
     <div className="p-8">
       <h1 className="text-2xl font-bold">Dashboard</h1>
@@ -65,15 +63,8 @@ function MasterPage() {
 }
 
 export function App() {
-  const { initialize } = useAuthStore();
-
-  // Inicializa o auth store na montagem do app
-  useEffect(() => {
-    initialize();
-  }, [initialize]);
-
   return (
-    <>
+    <AuthProvider>
       <BrowserRouter>
         <Routes>
           {/* Rotas públicas */}
@@ -144,15 +135,6 @@ export function App() {
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
       </BrowserRouter>
-
-      {/* Toast notifications */}
-      <Toaster 
-        position="top-right"
-        richColors
-        closeButton
-        expand={false}
-        theme="system"
-      />
-    </>
+    </AuthProvider>
   );
 }

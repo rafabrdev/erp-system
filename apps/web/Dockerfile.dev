@@ -1,0 +1,23 @@
+# Dockerfile para desenvolvimento do Web
+FROM node:20-alpine
+
+# Instalar pnpm
+RUN corepack enable && corepack prepare pnpm@9.0.0 --activate
+
+# Diretório de trabalho
+WORKDIR /app
+
+# Copiar arquivos de configuração
+COPY package.json ./
+COPY tsconfig.json ./
+COPY vite.config.ts ./
+COPY index.html ./
+
+# Instalar dependências (será montado via volume em dev)
+RUN pnpm install
+
+# Expor porta
+EXPOSE 3000
+
+# Comando padrão (será sobrescrito no docker-compose)
+CMD ["pnpm", "dev"]

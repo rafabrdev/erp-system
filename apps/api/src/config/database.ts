@@ -1,119 +1,92 @@
-import { Sequelize, Options } from 'sequelize';
-import winston from 'winston';
-import dotenv from 'dotenv';
+import mongoose from 'mongoose';
 
-// Load environment variables
-dotenv.config();
+/**
+ * Conecta ao banco de dados MongoDB
+ * Implementa retry logic e tratamento de erros
+ */
+export async function connectDatabase(): Promise<void> {
+  const maxRetries = 5;
+  let retries = 0;
 
-// Configure Winston logger for database operations
-const logger = winston.createLogger({
-  level: process.env.NODE_ENV === 'production' ? 'info' : 'debug',
-  format: winston.format.combine(
-    winston.format.timestamp(),
-    winston.format.errors({ stack: true }),
-    winston.format.json()
-  ),
-  defaultMeta: { service: 'database' },
-  transports: [
-    new winston.transports.Console({
-      format: winston.format.combine(
-        winston.format.colorize(),
-        winston.format.simple()
-      )
-    })
-  ]
+  const connect = async (): Promise<void> => {
+    try {
+      const uri = process.env.MONGODB_URI || 'mongodb://localhost:27017/erp_dev';
+      
+      // Configurações recomendadas para produção
+      await mongoose.connect(uri, {
+        serverSelectionTimeoutMS: 5000,
+        maxPoolSize: 10,
+        minPoolSize: 2,
+        socketTimeoutMS: 45000,
+      });
+      
+      console.log('✅ MongoDB conectado com sucesso');
+      console.log(`📍 Database: ${mongoose.connection.db?.databaseName}`);
+      
+      // Event listeners para monitoramento
+      mongoose.connection.on('error', (err) => {
+        console.error('❌ Erro no MongoDB:', err);
+      });
+      
+      mongoose.connection.on('disconnected', () => {
+        console.warn('⚠️ MongoDB desconectado');
+        
+        // Tentar reconectar se não estiver em shutdown
+        if (process.env.NODE_ENV === 'production' && retries < maxRetries) {
+          retries++;
+          console.log(`🔄 Tentando reconectar... (${retries}/${maxRetries})`);
+          setTimeout(connect, 5000);
+        }
+      });
+      
+      mongoose.connection.on('reconnected', () => {
+        console.log('✅ MongoDB reconectado');
+        retries = 0;
+      });
+      
+    } catch (error) {
+      console.error('❌ Erro ao conectar MongoDB:', error);
+      
+      if (retries < maxRetries) {
+        retries++;
+        console.log(`🔄 Tentando reconectar em 5 segundos... (${retries}/${maxRetries})`);
+        setTimeout(connect, 5000);
+      } else {
+        console.error('❌ Falha ao conectar ao MongoDB após múltiplas tentativas');
+        process.exit(1);
+      }
+    }
+  };
+
+  await connect();
+}
+
+/**
+ * Desconecta do banco de dados MongoDB
+ */
+export async function disconnectDatabase(): Promise<void> {
+  try {
+    await mongoose.connection.close();
+    console.log('👋 MongoDB desconectado');
+  } catch (error) {
+    console.error('❌ Erro ao desconectar MongoDB:', error);
+  }
+}
+
+// Graceful shutdown
+process.on('SIGINT', async () => {
+  console.log('\n🛑 SIGINT recebido: fechando conexão MongoDB...');
+  await disconnectDatabase();
+  process.exit(0);
 });
 
-// Database configuration
-const dbConfig: Options = {
-  dialect: 'mariadb',
-  host: process.env.DB_HOST || 'localhost',
-  port: parseInt(process.env.DB_PORT || '3306'),
-  database: process.env.DB_NAME || 'erp_database',
-  username: process.env.DB_USER || 'erp_user',
-  password: process.env.DB_PASSWORD || 'erp_pass_2024',
-  
-  // Connection pool configuration
-  pool: {
-    min: parseInt(process.env.DB_POOL_MIN || '0'),
-    max: parseInt(process.env.DB_POOL_MAX || '5'),
-    acquire: parseInt(process.env.DB_POOL_ACQUIRE || '30000'),
-    idle: parseInt(process.env.DB_POOL_IDLE || '10000')
-  },
-  
-  // Logging configuration
-  logging: process.env.NODE_ENV === 'development' 
-    ? (msg: string) => logger.debug(msg)
-    : false,
-  
-  // Model options
-  define: {
-    timestamps: true,
-    underscored: false,
-    freezeTableName: true,
-    charset: 'utf8mb4',
-    collate: 'utf8mb4_unicode_ci'
-  },
-  
-  // Query options
-  query: {
-    raw: false
-  },
-  
-  // Timezone configuration
-  timezone: process.env.TZ || 'America/Sao_Paulo',
-  
-  // Disable operators aliases for security
-  dialectOptions: {
-    timezone: process.env.TZ || 'America/Sao_Paulo',
-    dateStrings: true,
-    typeCast: true,
-    supportBigNumbers: true,
-    bigNumberStrings: true
-  }
+process.on('SIGTERM', async () => {
+  console.log('\n🛑 SIGTERM recebido: fechando conexão MongoDB...');
+  await disconnectDatabase();
+  process.exit(0);
+});
+
+export default {
+  connectDatabase,
+  disconnectDatabase,
 };
-
-// Create Sequelize instance
-const sequelize = new Sequelize(dbConfig);
-
-// Test database connection
-export const testConnection = async (): Promise<void> => {
-  try {
-    await sequelize.authenticate();
-    logger.info('✅ Database connection has been established successfully.');
-  } catch (error) {
-    logger.error('❌ Unable to connect to the database:', error);
-    throw error;
-  }
-};
-
-// Sync database (use with caution in production)
-export const syncDatabase = async (force = false): Promise<void> => {
-  try {
-    if (process.env.NODE_ENV === 'production' && force) {
-      logger.warn('⚠️ Force sync is not recommended in production!');
-      return;
-    }
-    
-    await sequelize.sync({ force, alter: !force });
-    logger.info(`✅ Database synchronized successfully (force: ${force})`);
-  } catch (error) {
-    logger.error('❌ Error synchronizing database:', error);
-    throw error;
-  }
-};
-
-// Close database connection
-export const closeConnection = async (): Promise<void> => {
-  try {
-    await sequelize.close();
-    logger.info('✅ Database connection closed successfully.');
-  } catch (error) {
-    logger.error('❌ Error closing database connection:', error);
-    throw error;
-  }
-};
-
-// Export sequelize instance and logger
-export { sequelize, logger };
-export default sequelize;

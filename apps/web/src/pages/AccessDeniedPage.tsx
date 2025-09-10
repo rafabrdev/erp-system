@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { ShieldX, ArrowLeft, Home } from 'lucide-react';
-import { Button } from '../components/ui/button';
+import { Button } from '@erp/ui';
 import {
   Card,
   CardContent,
@@ -8,7 +8,7 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from '../components/ui/card';
+} from '@erp/ui';
 import { useAuth } from '../hooks/useAuth';
 
 export function AccessDeniedPage() {

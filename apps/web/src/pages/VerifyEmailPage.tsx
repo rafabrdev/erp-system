@@ -1,17 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Mail, ArrowLeft, RefreshCw } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { useAuthStore } from '@/stores/authStore';
+import { Button } from '@erp/ui';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@erp/ui';
+import { Alert, AlertDescription } from '@erp/ui';
+import { useAuth } from '@/contexts/AuthContext';
 import { authService } from '@/services/authService';
-import { toast } from 'sonner';
 
 export const VerifyEmailPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, logout } = useAuthStore();
+  const { user, logout } = useAuth();
   const [isResending, setIsResending] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
 
@@ -47,10 +46,10 @@ export const VerifyEmailPage: React.FC = () => {
     setIsResending(true);
     try {
       await authService.resendVerificationEmail();
-      toast.success('Email de verificação enviado com sucesso!');
+      console.log('Email de verificação enviado com sucesso!');
       setResendCooldown(60); // 60 second cooldown
     } catch (error: any) {
-      toast.error(error.message || 'Erro ao reenviar email de verificação');
+      console.error(error.message || 'Erro ao reenviar email de verificação');
     } finally {
       setIsResending(false);
     }
@@ -65,13 +64,13 @@ export const VerifyEmailPage: React.FC = () => {
     try {
       const isVerified = await authService.checkEmailVerification();
       if (isVerified) {
-        toast.success('Email verificado com sucesso!');
+        console.log('Email verificado com sucesso!');
         navigate(from);
       } else {
-        toast.info('Email ainda não verificado. Por favor, verifique sua caixa de entrada.');
+        console.log('Email ainda não verificado. Por favor, verifique sua caixa de entrada.');
       }
     } catch (error: any) {
-      toast.error('Erro ao verificar status do email');
+      console.error('Erro ao verificar status do email');
     }
   };
 

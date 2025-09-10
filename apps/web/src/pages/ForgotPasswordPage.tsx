@@ -4,9 +4,9 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { ArrowLeft, Loader2, Mail } from 'lucide-react';
-import { authService } from '../services/authService';
-import { Button } from '../components/ui/button';
-import { Input } from '../components/ui/input';
+import authService from '../services/authService';
+import { Button } from '@erp/ui';
+import { Input } from '@erp/ui';
 import {
   Card,
   CardContent,
@@ -14,8 +14,8 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from '../components/ui/card';
-import { Alert, AlertDescription } from '../components/ui/alert';
+} from '@erp/ui';
+import { Alert, AlertDescription } from '@erp/ui';
 import {
   Form,
   FormControl,
@@ -23,7 +23,7 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from '../components/ui/form';
+} from '@erp/ui';
 import { toast } from 'sonner';
 
 // Schema de validação com Zod

@@ -1,6 +1,5 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import Cookies from 'js-cookie';
-import { toast } from 'sonner';
 
 // Define tipos para as respostas da API
 export interface ApiResponse<T = any> {
@@ -142,23 +141,23 @@ api.interceptors.response.use(
 
     // Handle 403 Forbidden - Sem permissão
     if (error.response?.status === 403) {
-      toast.error('Você não tem permissão para realizar esta ação');
+      console.error('Você não tem permissão para realizar esta ação');
     }
 
     // Handle 429 Too Many Requests - Rate limiting
     if (error.response?.status === 429) {
       const retryAfter = error.response.data?.message || 'Por favor, aguarde alguns minutos';
-      toast.error(retryAfter);
+      console.error(retryAfter);
     }
 
     // Handle 500 Internal Server Error
     if (error.response?.status === 500) {
-      toast.error('Erro no servidor. Por favor, tente novamente mais tarde.');
+      console.error('Erro no servidor. Por favor, tente novamente mais tarde.');
     }
 
     // Handle network errors
     if (!error.response) {
-      toast.error('Erro de conexão. Verifique sua internet.');
+      console.error('Erro de conexão. Verifique sua internet.');
     }
 
     return Promise.reject(error);

@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  # MariaDB Database Service
+  mariadb:
+    image: mariadb:11.2
+    container_name: erp_mariadb
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-erp_root_pass_2024}
+      MYSQL_DATABASE: ${DB_NAME:-erp_database}
+      MYSQL_USER: ${DB_USER:-erp_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-erp_pass_2024}
+      TZ: ${TZ:-America/Sao_Paulo}
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    volumes:
+      - mariadb_data:/var/lib/mysql
+      - ./mariadb/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./mariadb/backup:/backup
+    networks:
+      - erp_network
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # Adminer - Database Management UI
+  adminer:
+    image: adminer:4.8.1
+    container_name: erp_adminer
+    restart: unless-stopped
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      ADMINER_DEFAULT_SERVER: mariadb
+      ADMINER_DESIGN: dracula
+    ports:
+      - "${ADMINER_PORT:-8080}:8080"
+    networks:
+      - erp_network
+
+# Docker Networks
+networks:
+  erp_network:
+    driver: bridge
+    name: erp_network
+
+# Docker Volumes
+volumes:
+  mariadb_data:
+    name: erp_mariadb_data
+    driver: local

@@ -1,0 +1,64 @@
+name: Playwright E2E Tests
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+    branches: [ main, master, develop ]
+    
+jobs:
+  test:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - uses: pnpm/action-setup@v2
+      with:
+        version: 8
+        
+    - uses: actions/setup-node@v4
+      with:
+        node-version: lts/*
+        cache: 'pnpm'
+        
+    - name: Install dependencies
+      run: pnpm install --frozen-lockfile
+      
+    - name: Build packages
+      run: pnpm run build --filter=@erp/ui --filter=@erp/typescript-config
+      
+    - name: Install Playwright Browsers
+      run: pnpm exec playwright install --with-deps
+      working-directory: apps/web
+      
+    - name: Start backend (if available)
+      run: |
+        if [ -d "apps/api" ]; then
+          pnpm run dev --filter=@erp/api &
+          sleep 10
+        fi
+      continue-on-error: true
+      
+    - name: Run Playwright tests
+      run: pnpm exec playwright test
+      working-directory: apps/web
+      env:
+        CI: true
+        BASE_URL: http://localhost:5173
+        
+    - name: Upload test results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: playwright-report
+        path: apps/web/playwright-report/
+        retention-days: 30
+        
+    - name: Upload test videos
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: playwright-videos
+        path: apps/web/test-results/
+        retention-days: 7

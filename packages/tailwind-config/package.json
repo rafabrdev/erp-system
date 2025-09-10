@@ -1,0 +1,16 @@
+{
+  "name": "@erp/tailwind-config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./tailwind.config.js",
+  "exports": {
+    ".": "./tailwind.config.js",
+    "./postcss": "./postcss.config.js"
+  },
+  "dependencies": {
+    "tailwindcss": "^4.0.0-beta.6",
+    "autoprefixer": "^10.4.19",
+    "postcss": "^8.4.38"
+  }
+}
